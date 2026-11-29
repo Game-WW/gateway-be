@@ -8,8 +8,41 @@ import "google/api/annotations.proto";
 option go_package = "github.com/Game-WW/gateway-be/gen/games;gamespb";
 
 service GamesService {
+  rpc ConfirmSearch(ConfirmSearchRequest) returns (ConfirmSearchResponse);
+  rpc SearchGame(SearchGameRequest) returns (stream SearchGameEvent);
   rpc CreateGame(CreateGameRequest) returns (CreateGameResponse) {
- option (google.api.http) = { post: "/api/v1/games" body: "*" };
+    option (google.api.http) = { post: "/api/v1/games" body: "*" };
  }
   rpc StreamSession(stream StreamSessionRequest) returns (stream StreamSessionResponse);
 }
+
+message SearchGameRequest {
+ TimeControl time_control = 1;
+}
+
+enum SearchGameEventKind {
+  SEARCH_GAME_EVENT_KIND_UNSPECIFIED = 0;
+  SEARCH_GAME_EVENT_KIND_SEARCH_STARTED = 1;
+  SEARCH_GAME_EVENT_KIND_OPPONENT_FOUND = 2;
+  SEARCH_GAME_EVENT_KIND_CONFIRMATION_UPDATED = 3;
+  SEARCH_GAME_EVENT_KIND_CONFIRMATION_TIMED_OUT = 4;
+  SEARCH_GAME_EVENT_KIND_MATCH_FOUND = 5;
+}
+
+message SearchGameEvent {
+ string type = 1;
+ Game game = 2;
+ string search_id = 3;
+ uint32 ready_count = 4;
+ SearchGameEventKind kind = 5;
+}
+
+message TimeControl {
+ uint32 minutes = 1;
+ uint32 increment_seconds = 2;
+}
+
+message ConfirmSearchRequest {
+  string search_id = 1;
+}
+message ConfirmSearchResponse {}

@@ -19,6 +19,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
+	GamesService_ConfirmSearch_FullMethodName = "/games.v1.GamesService/ConfirmSearch"
+	GamesService_SearchGame_FullMethodName    = "/games.v1.GamesService/SearchGame"
 	GamesService_CreateGame_FullMethodName    = "/games.v1.GamesService/CreateGame"
 	GamesService_StreamSession_FullMethodName = "/games.v1.GamesService/StreamSession"
 )
@@ -27,6 +29,8 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type GamesServiceClient interface {
+	ConfirmSearch(ctx context.Context, in *ConfirmSearchRequest, opts ...grpc.CallOption) (*ConfirmSearchResponse, error)
+	SearchGame(ctx context.Context, in *SearchGameRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[SearchGameEvent], error)
 	CreateGame(ctx context.Context, in *CreateGameRequest, opts ...grpc.CallOption) (*CreateGameResponse, error)
 	StreamSession(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[StreamSessionRequest, StreamSessionResponse], error)
 }
@@ -38,6 +42,35 @@ type gamesServiceClient struct {
 func NewGamesServiceClient(cc grpc.ClientConnInterface) GamesServiceClient {
 	return &gamesServiceClient{cc}
 }
+
+func (c *gamesServiceClient) ConfirmSearch(ctx context.Context, in *ConfirmSearchRequest, opts ...grpc.CallOption) (*ConfirmSearchResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ConfirmSearchResponse)
+	err := c.cc.Invoke(ctx, GamesService_ConfirmSearch_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gamesServiceClient) SearchGame(ctx context.Context, in *SearchGameRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[SearchGameEvent], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &GamesService_ServiceDesc.Streams[0], GamesService_SearchGame_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[SearchGameRequest, SearchGameEvent]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type GamesService_SearchGameClient = grpc.ServerStreamingClient[SearchGameEvent]
 
 func (c *gamesServiceClient) CreateGame(ctx context.Context, in *CreateGameRequest, opts ...grpc.CallOption) (*CreateGameResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
@@ -51,7 +84,7 @@ func (c *gamesServiceClient) CreateGame(ctx context.Context, in *CreateGameReque
 
 func (c *gamesServiceClient) StreamSession(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[StreamSessionRequest, StreamSessionResponse], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &GamesService_ServiceDesc.Streams[0], GamesService_StreamSession_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &GamesService_ServiceDesc.Streams[1], GamesService_StreamSession_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -66,6 +99,8 @@ type GamesService_StreamSessionClient = grpc.BidiStreamingClient[StreamSessionRe
 // All implementations must embed UnimplementedGamesServiceServer
 // for forward compatibility.
 type GamesServiceServer interface {
+	ConfirmSearch(context.Context, *ConfirmSearchRequest) (*ConfirmSearchResponse, error)
+	SearchGame(*SearchGameRequest, grpc.ServerStreamingServer[SearchGameEvent]) error
 	CreateGame(context.Context, *CreateGameRequest) (*CreateGameResponse, error)
 	StreamSession(grpc.BidiStreamingServer[StreamSessionRequest, StreamSessionResponse]) error
 	mustEmbedUnimplementedGamesServiceServer()
@@ -78,6 +113,12 @@ type GamesServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedGamesServiceServer struct{}
 
+func (UnimplementedGamesServiceServer) ConfirmSearch(context.Context, *ConfirmSearchRequest) (*ConfirmSearchResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ConfirmSearch not implemented")
+}
+func (UnimplementedGamesServiceServer) SearchGame(*SearchGameRequest, grpc.ServerStreamingServer[SearchGameEvent]) error {
+	return status.Error(codes.Unimplemented, "method SearchGame not implemented")
+}
 func (UnimplementedGamesServiceServer) CreateGame(context.Context, *CreateGameRequest) (*CreateGameResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateGame not implemented")
 }
@@ -104,6 +145,35 @@ func RegisterGamesServiceServer(s grpc.ServiceRegistrar, srv GamesServiceServer)
 	}
 	s.RegisterService(&GamesService_ServiceDesc, srv)
 }
+
+func _GamesService_ConfirmSearch_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ConfirmSearchRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GamesServiceServer).ConfirmSearch(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GamesService_ConfirmSearch_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GamesServiceServer).ConfirmSearch(ctx, req.(*ConfirmSearchRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _GamesService_SearchGame_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(SearchGameRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(GamesServiceServer).SearchGame(m, &grpc.GenericServerStream[SearchGameRequest, SearchGameEvent]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type GamesService_SearchGameServer = grpc.ServerStreamingServer[SearchGameEvent]
 
 func _GamesService_CreateGame_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CreateGameRequest)
@@ -138,11 +208,20 @@ var GamesService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*GamesServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
+			MethodName: "ConfirmSearch",
+			Handler:    _GamesService_ConfirmSearch_Handler,
+		},
+		{
 			MethodName: "CreateGame",
 			Handler:    _GamesService_CreateGame_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "SearchGame",
+			Handler:       _GamesService_SearchGame_Handler,
+			ServerStreams: true,
+		},
 		{
 			StreamName:    "StreamSession",
 			Handler:       _GamesService_StreamSession_Handler,

@@ -10,10 +10,12 @@ import (
 	"time"
 
 	"github.com/Game-WW/gateway-be/docs"
+	gamespb "github.com/Game-WW/gateway-be/gen/games"
 	"github.com/Game-WW/gateway-be/internal/client"
 	"github.com/Game-WW/gateway-be/internal/config"
 	"github.com/Game-WW/gateway-be/internal/middleware"
 	"github.com/Game-WW/gateway-be/internal/proxy"
+	"github.com/Game-WW/gateway-be/internal/socket"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/adaptor"
 	"github.com/gofiber/fiber/v2/middleware/cors"
@@ -62,6 +64,7 @@ func main() {
 	}))
 
 	docs.Register(app)
+	socket.Register(app, cfg.AllowedOrigins, gamespb.NewGamesServiceClient(gamesConn), cfg.JWTSecret)
 
 	proxyHandler := adaptor.HTTPHandler(mux)
 

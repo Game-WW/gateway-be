@@ -11,6 +11,7 @@ import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
+	sync "sync"
 	unsafe "unsafe"
 )
 
@@ -21,32 +22,396 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type SearchGameEventKind int32
+
+const (
+	SearchGameEventKind_SEARCH_GAME_EVENT_KIND_UNSPECIFIED            SearchGameEventKind = 0
+	SearchGameEventKind_SEARCH_GAME_EVENT_KIND_SEARCH_STARTED         SearchGameEventKind = 1
+	SearchGameEventKind_SEARCH_GAME_EVENT_KIND_OPPONENT_FOUND         SearchGameEventKind = 2
+	SearchGameEventKind_SEARCH_GAME_EVENT_KIND_CONFIRMATION_UPDATED   SearchGameEventKind = 3
+	SearchGameEventKind_SEARCH_GAME_EVENT_KIND_CONFIRMATION_TIMED_OUT SearchGameEventKind = 4
+	SearchGameEventKind_SEARCH_GAME_EVENT_KIND_MATCH_FOUND            SearchGameEventKind = 5
+)
+
+// Enum value maps for SearchGameEventKind.
+var (
+	SearchGameEventKind_name = map[int32]string{
+		0: "SEARCH_GAME_EVENT_KIND_UNSPECIFIED",
+		1: "SEARCH_GAME_EVENT_KIND_SEARCH_STARTED",
+		2: "SEARCH_GAME_EVENT_KIND_OPPONENT_FOUND",
+		3: "SEARCH_GAME_EVENT_KIND_CONFIRMATION_UPDATED",
+		4: "SEARCH_GAME_EVENT_KIND_CONFIRMATION_TIMED_OUT",
+		5: "SEARCH_GAME_EVENT_KIND_MATCH_FOUND",
+	}
+	SearchGameEventKind_value = map[string]int32{
+		"SEARCH_GAME_EVENT_KIND_UNSPECIFIED":            0,
+		"SEARCH_GAME_EVENT_KIND_SEARCH_STARTED":         1,
+		"SEARCH_GAME_EVENT_KIND_OPPONENT_FOUND":         2,
+		"SEARCH_GAME_EVENT_KIND_CONFIRMATION_UPDATED":   3,
+		"SEARCH_GAME_EVENT_KIND_CONFIRMATION_TIMED_OUT": 4,
+		"SEARCH_GAME_EVENT_KIND_MATCH_FOUND":            5,
+	}
+)
+
+func (x SearchGameEventKind) Enum() *SearchGameEventKind {
+	p := new(SearchGameEventKind)
+	*p = x
+	return p
+}
+
+func (x SearchGameEventKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SearchGameEventKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_games_games_proto_enumTypes[0].Descriptor()
+}
+
+func (SearchGameEventKind) Type() protoreflect.EnumType {
+	return &file_games_games_proto_enumTypes[0]
+}
+
+func (x SearchGameEventKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SearchGameEventKind.Descriptor instead.
+func (SearchGameEventKind) EnumDescriptor() ([]byte, []int) {
+	return file_games_games_proto_rawDescGZIP(), []int{0}
+}
+
+type SearchGameRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TimeControl   *TimeControl           `protobuf:"bytes,1,opt,name=time_control,json=timeControl,proto3" json:"time_control,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchGameRequest) Reset() {
+	*x = SearchGameRequest{}
+	mi := &file_games_games_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchGameRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchGameRequest) ProtoMessage() {}
+
+func (x *SearchGameRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_games_games_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchGameRequest.ProtoReflect.Descriptor instead.
+func (*SearchGameRequest) Descriptor() ([]byte, []int) {
+	return file_games_games_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *SearchGameRequest) GetTimeControl() *TimeControl {
+	if x != nil {
+		return x.TimeControl
+	}
+	return nil
+}
+
+type SearchGameEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Legacy event name for clients that do not read kind yet.
+	Type          string              `protobuf:"bytes,1,opt,name=type,proto3" json:"type,omitempty"`
+	Game          *Game               `protobuf:"bytes,2,opt,name=game,proto3" json:"game,omitempty"`
+	SearchId      string              `protobuf:"bytes,3,opt,name=search_id,json=searchId,proto3" json:"search_id,omitempty"`
+	ReadyCount    uint32              `protobuf:"varint,4,opt,name=ready_count,json=readyCount,proto3" json:"ready_count,omitempty"`
+	Kind          SearchGameEventKind `protobuf:"varint,5,opt,name=kind,proto3,enum=games.v1.SearchGameEventKind" json:"kind,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchGameEvent) Reset() {
+	*x = SearchGameEvent{}
+	mi := &file_games_games_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchGameEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchGameEvent) ProtoMessage() {}
+
+func (x *SearchGameEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_games_games_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchGameEvent.ProtoReflect.Descriptor instead.
+func (*SearchGameEvent) Descriptor() ([]byte, []int) {
+	return file_games_games_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *SearchGameEvent) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *SearchGameEvent) GetGame() *Game {
+	if x != nil {
+		return x.Game
+	}
+	return nil
+}
+
+func (x *SearchGameEvent) GetSearchId() string {
+	if x != nil {
+		return x.SearchId
+	}
+	return ""
+}
+
+func (x *SearchGameEvent) GetReadyCount() uint32 {
+	if x != nil {
+		return x.ReadyCount
+	}
+	return 0
+}
+
+func (x *SearchGameEvent) GetKind() SearchGameEventKind {
+	if x != nil {
+		return x.Kind
+	}
+	return SearchGameEventKind_SEARCH_GAME_EVENT_KIND_UNSPECIFIED
+}
+
+type TimeControl struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Minutes          uint32                 `protobuf:"varint,1,opt,name=minutes,proto3" json:"minutes,omitempty"`
+	IncrementSeconds uint32                 `protobuf:"varint,2,opt,name=increment_seconds,json=incrementSeconds,proto3" json:"increment_seconds,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *TimeControl) Reset() {
+	*x = TimeControl{}
+	mi := &file_games_games_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TimeControl) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TimeControl) ProtoMessage() {}
+
+func (x *TimeControl) ProtoReflect() protoreflect.Message {
+	mi := &file_games_games_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TimeControl.ProtoReflect.Descriptor instead.
+func (*TimeControl) Descriptor() ([]byte, []int) {
+	return file_games_games_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *TimeControl) GetMinutes() uint32 {
+	if x != nil {
+		return x.Minutes
+	}
+	return 0
+}
+
+func (x *TimeControl) GetIncrementSeconds() uint32 {
+	if x != nil {
+		return x.IncrementSeconds
+	}
+	return 0
+}
+
+type ConfirmSearchRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SearchId      string                 `protobuf:"bytes,1,opt,name=search_id,json=searchId,proto3" json:"search_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConfirmSearchRequest) Reset() {
+	*x = ConfirmSearchRequest{}
+	mi := &file_games_games_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfirmSearchRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfirmSearchRequest) ProtoMessage() {}
+
+func (x *ConfirmSearchRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_games_games_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfirmSearchRequest.ProtoReflect.Descriptor instead.
+func (*ConfirmSearchRequest) Descriptor() ([]byte, []int) {
+	return file_games_games_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ConfirmSearchRequest) GetSearchId() string {
+	if x != nil {
+		return x.SearchId
+	}
+	return ""
+}
+
+type ConfirmSearchResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConfirmSearchResponse) Reset() {
+	*x = ConfirmSearchResponse{}
+	mi := &file_games_games_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfirmSearchResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfirmSearchResponse) ProtoMessage() {}
+
+func (x *ConfirmSearchResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_games_games_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfirmSearchResponse.ProtoReflect.Descriptor instead.
+func (*ConfirmSearchResponse) Descriptor() ([]byte, []int) {
+	return file_games_games_proto_rawDescGZIP(), []int{4}
+}
+
 var File_games_games_proto protoreflect.FileDescriptor
 
 const file_games_games_proto_rawDesc = "" +
 	"\n" +
-	"\x11games/games.proto\x12\bgames.v1\x1a\x10games/game.proto\x1a\x1cgoogle/api/annotations.proto2\xc7\x01\n" +
-	"\fGamesService\x12a\n" +
+	"\x11games/games.proto\x12\bgames.v1\x1a\x10games/game.proto\x1a\x1cgoogle/api/annotations.proto\"M\n" +
+	"\x11SearchGameRequest\x128\n" +
+	"\ftime_control\x18\x01 \x01(\v2\x15.games.v1.TimeControlR\vtimeControl\"\xba\x01\n" +
+	"\x0fSearchGameEvent\x12\x12\n" +
+	"\x04type\x18\x01 \x01(\tR\x04type\x12\"\n" +
+	"\x04game\x18\x02 \x01(\v2\x0e.games.v1.GameR\x04game\x12\x1b\n" +
+	"\tsearch_id\x18\x03 \x01(\tR\bsearchId\x12\x1f\n" +
+	"\vready_count\x18\x04 \x01(\rR\n" +
+	"readyCount\x121\n" +
+	"\x04kind\x18\x05 \x01(\x0e2\x1d.games.v1.SearchGameEventKindR\x04kind\"T\n" +
+	"\vTimeControl\x12\x18\n" +
+	"\aminutes\x18\x01 \x01(\rR\aminutes\x12+\n" +
+	"\x11increment_seconds\x18\x02 \x01(\rR\x10incrementSeconds\"3\n" +
+	"\x14ConfirmSearchRequest\x12\x1b\n" +
+	"\tsearch_id\x18\x01 \x01(\tR\bsearchId\"\x17\n" +
+	"\x15ConfirmSearchResponse*\x9f\x02\n" +
+	"\x13SearchGameEventKind\x12&\n" +
+	"\"SEARCH_GAME_EVENT_KIND_UNSPECIFIED\x10\x00\x12)\n" +
+	"%SEARCH_GAME_EVENT_KIND_SEARCH_STARTED\x10\x01\x12)\n" +
+	"%SEARCH_GAME_EVENT_KIND_OPPONENT_FOUND\x10\x02\x12/\n" +
+	"+SEARCH_GAME_EVENT_KIND_CONFIRMATION_UPDATED\x10\x03\x121\n" +
+	"-SEARCH_GAME_EVENT_KIND_CONFIRMATION_TIMED_OUT\x10\x04\x12&\n" +
+	"\"SEARCH_GAME_EVENT_KIND_MATCH_FOUND\x10\x052\xe1\x02\n" +
+	"\fGamesService\x12P\n" +
+	"\rConfirmSearch\x12\x1e.games.v1.ConfirmSearchRequest\x1a\x1f.games.v1.ConfirmSearchResponse\x12F\n" +
+	"\n" +
+	"SearchGame\x12\x1b.games.v1.SearchGameRequest\x1a\x19.games.v1.SearchGameEvent0\x01\x12a\n" +
 	"\n" +
 	"CreateGame\x12\x1b.games.v1.CreateGameRequest\x1a\x1c.games.v1.CreateGameResponse\"\x18\x82\xd3\xe4\x93\x02\x12:\x01*\"\r/api/v1/games\x12T\n" +
 	"\rStreamSession\x12\x1e.games.v1.StreamSessionRequest\x1a\x1f.games.v1.StreamSessionResponse(\x010\x01B1Z/github.com/Game-WW/gateway-be/gen/games;gamespbb\x06proto3"
 
+var (
+	file_games_games_proto_rawDescOnce sync.Once
+	file_games_games_proto_rawDescData []byte
+)
+
+func file_games_games_proto_rawDescGZIP() []byte {
+	file_games_games_proto_rawDescOnce.Do(func() {
+		file_games_games_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_games_games_proto_rawDesc), len(file_games_games_proto_rawDesc)))
+	})
+	return file_games_games_proto_rawDescData
+}
+
+var file_games_games_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_games_games_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_games_games_proto_goTypes = []any{
-	(*CreateGameRequest)(nil),     // 0: games.v1.CreateGameRequest
-	(*StreamSessionRequest)(nil),  // 1: games.v1.StreamSessionRequest
-	(*CreateGameResponse)(nil),    // 2: games.v1.CreateGameResponse
-	(*StreamSessionResponse)(nil), // 3: games.v1.StreamSessionResponse
+	(SearchGameEventKind)(0),      // 0: games.v1.SearchGameEventKind
+	(*SearchGameRequest)(nil),     // 1: games.v1.SearchGameRequest
+	(*SearchGameEvent)(nil),       // 2: games.v1.SearchGameEvent
+	(*TimeControl)(nil),           // 3: games.v1.TimeControl
+	(*ConfirmSearchRequest)(nil),  // 4: games.v1.ConfirmSearchRequest
+	(*ConfirmSearchResponse)(nil), // 5: games.v1.ConfirmSearchResponse
+	(*Game)(nil),                  // 6: games.v1.Game
+	(*CreateGameRequest)(nil),     // 7: games.v1.CreateGameRequest
+	(*StreamSessionRequest)(nil),  // 8: games.v1.StreamSessionRequest
+	(*CreateGameResponse)(nil),    // 9: games.v1.CreateGameResponse
+	(*StreamSessionResponse)(nil), // 10: games.v1.StreamSessionResponse
 }
 var file_games_games_proto_depIdxs = []int32{
-	0, // 0: games.v1.GamesService.CreateGame:input_type -> games.v1.CreateGameRequest
-	1, // 1: games.v1.GamesService.StreamSession:input_type -> games.v1.StreamSessionRequest
-	2, // 2: games.v1.GamesService.CreateGame:output_type -> games.v1.CreateGameResponse
-	3, // 3: games.v1.GamesService.StreamSession:output_type -> games.v1.StreamSessionResponse
-	2, // [2:4] is the sub-list for method output_type
-	0, // [0:2] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	3,  // 0: games.v1.SearchGameRequest.time_control:type_name -> games.v1.TimeControl
+	6,  // 1: games.v1.SearchGameEvent.game:type_name -> games.v1.Game
+	0,  // 2: games.v1.SearchGameEvent.kind:type_name -> games.v1.SearchGameEventKind
+	4,  // 3: games.v1.GamesService.ConfirmSearch:input_type -> games.v1.ConfirmSearchRequest
+	1,  // 4: games.v1.GamesService.SearchGame:input_type -> games.v1.SearchGameRequest
+	7,  // 5: games.v1.GamesService.CreateGame:input_type -> games.v1.CreateGameRequest
+	8,  // 6: games.v1.GamesService.StreamSession:input_type -> games.v1.StreamSessionRequest
+	5,  // 7: games.v1.GamesService.ConfirmSearch:output_type -> games.v1.ConfirmSearchResponse
+	2,  // 8: games.v1.GamesService.SearchGame:output_type -> games.v1.SearchGameEvent
+	9,  // 9: games.v1.GamesService.CreateGame:output_type -> games.v1.CreateGameResponse
+	10, // 10: games.v1.GamesService.StreamSession:output_type -> games.v1.StreamSessionResponse
+	7,  // [7:11] is the sub-list for method output_type
+	3,  // [3:7] is the sub-list for method input_type
+	3,  // [3:3] is the sub-list for extension type_name
+	3,  // [3:3] is the sub-list for extension extendee
+	0,  // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_games_games_proto_init() }
@@ -60,13 +425,15 @@ func file_games_games_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_games_games_proto_rawDesc), len(file_games_games_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   0,
+			NumEnums:      1,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_games_games_proto_goTypes,
 		DependencyIndexes: file_games_games_proto_depIdxs,
+		EnumInfos:         file_games_games_proto_enumTypes,
+		MessageInfos:      file_games_games_proto_msgTypes,
 	}.Build()
 	File_games_games_proto = out.File
 	file_games_games_proto_goTypes = nil
