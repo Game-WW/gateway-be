@@ -9,6 +9,7 @@ package gamespb
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -292,8 +293,8 @@ func (CommandRejected_Reason) EnumDescriptor() ([]byte, []int) {
 
 type CreateGameRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	FirstUserId   string                 `protobuf:"bytes,1,opt,name=first_user_id,json=firstUserId,proto3" json:"first_user_id,omitempty"`    // ID создателя партии
-	SecondUserId  string                 `protobuf:"bytes,2,opt,name=second_user_id,json=secondUserId,proto3" json:"second_user_id,omitempty"` // ID соперника
+	FirstUserId   string                 `protobuf:"bytes,1,opt,name=first_user_id,json=firstUserId,proto3" json:"first_user_id,omitempty"`
+	SecondUserId  string                 `protobuf:"bytes,2,opt,name=second_user_id,json=secondUserId,proto3" json:"second_user_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -398,6 +399,8 @@ type Game struct {
 	LastMoveUci       *string                `protobuf:"bytes,8,opt,name=last_move_uci,json=lastMoveUci,proto3,oneof" json:"last_move_uci,omitempty"`                                            // Последний ход в формате UCI
 	TerminationReason TerminationReason      `protobuf:"varint,9,opt,name=termination_reason,json=terminationReason,proto3,enum=games.v1.TerminationReason" json:"termination_reason,omitempty"` // Причина завершения партии
 	DrawOfferedBy     GameColor              `protobuf:"varint,10,opt,name=draw_offered_by,json=drawOfferedBy,proto3,enum=games.v1.GameColor" json:"draw_offered_by,omitempty"`                  // Цвет игрока, предложившего ничью
+	Moves             []string               `protobuf:"bytes,11,rep,name=moves,proto3" json:"moves,omitempty"`                                                                                  // История ходов завершённой партии в формате UCI
+	FinishedAt        *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=finished_at,json=finishedAt,proto3" json:"finished_at,omitempty"`                                                      // Время завершения партии
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -500,6 +503,20 @@ func (x *Game) GetDrawOfferedBy() GameColor {
 		return x.DrawOfferedBy
 	}
 	return GameColor_GAME_COLOR_UNSPECIFIED
+}
+
+func (x *Game) GetMoves() []string {
+	if x != nil {
+		return x.Moves
+	}
+	return nil
+}
+
+func (x *Game) GetFinishedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.FinishedAt
+	}
+	return nil
 }
 
 type StreamSessionRequest struct {
@@ -1014,12 +1031,12 @@ var File_games_game_proto protoreflect.FileDescriptor
 
 const file_games_game_proto_rawDesc = "" +
 	"\n" +
-	"\x10games/game.proto\x12\bgames.v1\"]\n" +
+	"\x10games/game.proto\x12\bgames.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"]\n" +
 	"\x11CreateGameRequest\x12\"\n" +
 	"\rfirst_user_id\x18\x01 \x01(\tR\vfirstUserId\x12$\n" +
 	"\x0esecond_user_id\x18\x02 \x01(\tR\fsecondUserId\"8\n" +
 	"\x12CreateGameResponse\x12\"\n" +
-	"\x04game\x18\x01 \x01(\v2\x0e.games.v1.GameR\x04game\"\xa2\x03\n" +
+	"\x04game\x18\x01 \x01(\v2\x0e.games.v1.GameR\x04game\"\xf5\x03\n" +
 	"\x04Game\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12,\n" +
 	"\x06status\x18\x02 \x01(\x0e2\x14.games.v1.GameStatusR\x06status\x12\x10\n" +
@@ -1031,7 +1048,10 @@ const file_games_game_proto_rawDesc = "" +
 	"\rlast_move_uci\x18\b \x01(\tH\x00R\vlastMoveUci\x88\x01\x01\x12J\n" +
 	"\x12termination_reason\x18\t \x01(\x0e2\x1b.games.v1.TerminationReasonR\x11terminationReason\x12;\n" +
 	"\x0fdraw_offered_by\x18\n" +
-	" \x01(\x0e2\x13.games.v1.GameColorR\rdrawOfferedByB\x10\n" +
+	" \x01(\x0e2\x13.games.v1.GameColorR\rdrawOfferedBy\x12\x14\n" +
+	"\x05moves\x18\v \x03(\tR\x05moves\x12;\n" +
+	"\vfinished_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"finishedAtB\x10\n" +
 	"\x0e_last_move_uci\"\x96\x02\n" +
 	"\x14StreamSessionRequest\x12+\n" +
 	"\x04join\x18\x01 \x01(\v2\x15.games.v1.JoinSessionH\x00R\x04join\x12(\n" +
@@ -1128,6 +1148,7 @@ var file_games_game_proto_goTypes = []any{
 	(*RespondDraw)(nil),           // 13: games.v1.RespondDraw
 	(*StreamSessionResponse)(nil), // 14: games.v1.StreamSessionResponse
 	(*CommandRejected)(nil),       // 15: games.v1.CommandRejected
+	(*timestamppb.Timestamp)(nil), // 16: google.protobuf.Timestamp
 }
 var file_games_game_proto_depIdxs = []int32{
 	7,  // 0: games.v1.CreateGameResponse.game:type_name -> games.v1.Game
@@ -1135,19 +1156,20 @@ var file_games_game_proto_depIdxs = []int32{
 	2,  // 2: games.v1.Game.result:type_name -> games.v1.GameResult
 	3,  // 3: games.v1.Game.termination_reason:type_name -> games.v1.TerminationReason
 	0,  // 4: games.v1.Game.draw_offered_by:type_name -> games.v1.GameColor
-	9,  // 5: games.v1.StreamSessionRequest.join:type_name -> games.v1.JoinSession
-	10, // 6: games.v1.StreamSessionRequest.move:type_name -> games.v1.PlayMove
-	11, // 7: games.v1.StreamSessionRequest.resign:type_name -> games.v1.Resign
-	12, // 8: games.v1.StreamSessionRequest.offer_draw:type_name -> games.v1.OfferDraw
-	13, // 9: games.v1.StreamSessionRequest.respond_draw:type_name -> games.v1.RespondDraw
-	7,  // 10: games.v1.StreamSessionResponse.game:type_name -> games.v1.Game
-	15, // 11: games.v1.StreamSessionResponse.command_rejected:type_name -> games.v1.CommandRejected
-	4,  // 12: games.v1.CommandRejected.reason:type_name -> games.v1.CommandRejected.Reason
-	13, // [13:13] is the sub-list for method output_type
-	13, // [13:13] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	16, // 5: games.v1.Game.finished_at:type_name -> google.protobuf.Timestamp
+	9,  // 6: games.v1.StreamSessionRequest.join:type_name -> games.v1.JoinSession
+	10, // 7: games.v1.StreamSessionRequest.move:type_name -> games.v1.PlayMove
+	11, // 8: games.v1.StreamSessionRequest.resign:type_name -> games.v1.Resign
+	12, // 9: games.v1.StreamSessionRequest.offer_draw:type_name -> games.v1.OfferDraw
+	13, // 10: games.v1.StreamSessionRequest.respond_draw:type_name -> games.v1.RespondDraw
+	7,  // 11: games.v1.StreamSessionResponse.game:type_name -> games.v1.Game
+	15, // 12: games.v1.StreamSessionResponse.command_rejected:type_name -> games.v1.CommandRejected
+	4,  // 13: games.v1.CommandRejected.reason:type_name -> games.v1.CommandRejected.Reason
+	14, // [14:14] is the sub-list for method output_type
+	14, // [14:14] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_games_game_proto_init() }

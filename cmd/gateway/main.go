@@ -32,19 +32,19 @@ func main() {
 		log.Fatalf("fatal: %v", err)
 	}
 
-	usersConn, err := client.NewConn(cfg.UsersGRPCAddr)
+	usersConn, err := client.NewUsersConn(cfg.UsersGRPCAddr)
 	if err != nil {
 		log.Fatalf("fatal: %v", err)
 	}
 	defer usersConn.Close()
 
-	gamesConn, err := client.NewConn(cfg.GamesGRPCAddr)
+	gamesConn, err := client.NewGamesConn(cfg.GamesGRPCAddr)
 	if err != nil {
 		log.Fatalf("fatal: %v", err)
 	}
 	defer gamesConn.Close()
 
-	mux, err := proxy.NewMux(context.Background(), usersConn, gamesConn, cfg.CookieSecure)
+	mux, err := proxy.NewMux(context.Background(), usersConn, cfg.CookieSecure)
 	if err != nil {
 		log.Fatalf("fatal: %v", err)
 	}
@@ -56,6 +56,8 @@ func main() {
 		WriteTimeout: 10 * time.Second,
 		IdleTimeout:  60 * time.Second,
 	})
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 
 	app.Use(cors.New(cors.Config{
 		AllowOrigins:     cfg.AllowedOrigins,
@@ -64,16 +66,17 @@ func main() {
 	}))
 
 	docs.Register(app)
-	socket.Register(app, cfg.AllowedOrigins, gamespb.NewGamesServiceClient(gamesConn), cfg.JWTSecret)
+	socket.Register(ctx, app, cfg.AllowedOrigins, gamespb.NewGamesServiceClient(gamesConn), cfg.JWTSecret)
 
 	proxyHandler := adaptor.HTTPHandler(mux)
 
-	api := app.Group("/api/v1", middleware.Headers())
-	api.All("/auth/*", proxyHandler)
-	api.All("/*", middleware.Auth(cfg.JWTSecret), proxyHandler)
-
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
+	api := app.Group("/api/v1")
+	api.Post("/auth/login/:provider", middleware.HeadersWithAuthorization(), proxyHandler)
+	api.Post("/identities/:provider", middleware.HeadersWithAuthorization(), middleware.Auth(cfg.JWTSecret), proxyHandler)
+	api.Post("/auth/refresh", middleware.Headers(), middleware.RefreshToken(), proxyHandler)
+	api.Post("/auth/logout", middleware.Headers(), middleware.RefreshToken(), proxyHandler)
+	api.All("/auth/*", middleware.Headers(), proxyHandler)
+	api.All("/*", middleware.Headers(), middleware.Auth(cfg.JWTSecret), proxyHandler)
 
 	addr := ":" + strconv.Itoa(cfg.Port)
 	go func() {

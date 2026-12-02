@@ -155,7 +155,7 @@ Metadata ответа наружу не отдаётся — токены ухо
 ## Запуск
 
 ```powershell
-cp .env.example .env   # заполнить JWT_SECRET (тот же, что в users-be) и ALLOWED_ORIGINS
+cp .env.example .env
 go run ./cmd/gateway
 ```
 
@@ -164,5 +164,6 @@ go run ./cmd/gateway
 | `PORT` | `8080` | |
 | `JWT_SECRET` | — | ≥ 32 символов, совпадает с users-be |
 | `USERS_GRPC_ADDR` | `127.0.0.1:50051` | именно `127.0.0.1`: на Windows `localhost` резолвится >5 с на первом gRPC-соединении |
+| `GAMES_GRPC_ADDR` | `127.0.0.1:8082` | Для адресов за пределами loopback gateway использует TLS |
 | `ALLOWED_ORIGINS` | — | адрес фронта, например `http://localhost:8081` |
 | `COOKIE_SECURE` | `true` | Флаг `Secure` у cookie: только по HTTPS. Для локальной разработки по `http://` явно укажите `false`; в production оставьте `true` и обеспечьте HTTPS для gateway. `HttpOnly` всегда включён. |

@@ -172,29 +172,6 @@
         ]
       }
     },
-    "/api/v1/games": {
-      "post": {
-        "operationId": "GamesService_CreateGame",
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/CreateGameResponse"
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "body",
-            "in": "body",
-            "required": true,
-            "schema": {
-              "$ref": "#/definitions/CreateGameRequest"
-            }
-          }
-        ]
-      }
-    },
     "/api/v1/identities": {
       "get": {
         "summary": "Способы входа",
@@ -689,12 +666,10 @@
       "type": "object",
       "properties": {
         "first_user_id": {
-          "type": "string",
-          "title": "ID создателя партии"
+          "type": "string"
         },
         "second_user_id": {
-          "type": "string",
-          "title": "ID соперника"
+          "type": "string"
         }
       }
     },
@@ -750,6 +725,18 @@
         "draw_offered_by": {
           "$ref": "#/definitions/GameColor",
           "title": "Цвет игрока, предложившего ничью"
+        },
+        "moves": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "title": "История ходов завершённой партии в формате UCI"
+        },
+        "finished_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Время завершения партии"
         }
       }
     },

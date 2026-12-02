@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	gamespb "github.com/Game-WW/gateway-be/gen/games"
 	userspb "github.com/Game-WW/gateway-be/gen/users"
 	"github.com/Game-WW/gateway-be/internal/middleware"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
@@ -18,19 +17,18 @@ import (
 const requestTimeout = 5 * time.Second
 
 var incomingHeaders = map[string]string{
-	middleware.UserIDHeader:       "x-user-id",
-	middleware.UserAgentHeader:    "x-user-agent",
-	middleware.RefreshTokenHeader: refreshTokenMetaKey,
-	middleware.ClientIPHeader:     "x-forwarded-for",
-	"Authorization":               "authorization",
-	"X-Auth-Code":                 "x-auth-code",
-	"X-Code-Verifier":             "x-code-verifier",
+	middleware.UserIDHeader:        "x-user-id",
+	middleware.UserAgentHeader:     "x-user-agent",
+	middleware.RefreshTokenHeader:  refreshTokenMetaKey,
+	middleware.ClientIPHeader:      "x-forwarded-for",
+	middleware.AuthorizationHeader: "authorization",
+	"X-Auth-Code":                  "x-auth-code",
+	"X-Code-Verifier":              "x-code-verifier",
 }
 
 func NewMux(
 	ctx context.Context,
 	usersConn *grpc.ClientConn,
-	gamesConn *grpc.ClientConn,
 	cookieSecure bool,
 ) (http.Handler, error) {
 	mux := runtime.NewServeMux(
@@ -48,9 +46,6 @@ func NewMux(
 		return nil, fmt.Errorf("proxy: register users: %w", err)
 	}
 
-	if err := gamespb.RegisterGamesServiceHandlerClient(ctx, mux, gamespb.NewGamesServiceClient(gamesConn)); err != nil {
-		return nil, fmt.Errorf("proxy: register games: %w", err)
-	}
 	return withTimeout(mux), nil
 }
 

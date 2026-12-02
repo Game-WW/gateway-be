@@ -125,13 +125,13 @@ func (x *SearchGameRequest) GetTimeControl() *TimeControl {
 }
 
 type SearchGameEvent struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Legacy event name for clients that do not read kind yet.
-	Type          string              `protobuf:"bytes,1,opt,name=type,proto3" json:"type,omitempty"`
-	Game          *Game               `protobuf:"bytes,2,opt,name=game,proto3" json:"game,omitempty"`
-	SearchId      string              `protobuf:"bytes,3,opt,name=search_id,json=searchId,proto3" json:"search_id,omitempty"`
-	ReadyCount    uint32              `protobuf:"varint,4,opt,name=ready_count,json=readyCount,proto3" json:"ready_count,omitempty"`
-	Kind          SearchGameEventKind `protobuf:"varint,5,opt,name=kind,proto3,enum=games.v1.SearchGameEventKind" json:"kind,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Game          *Game                  `protobuf:"bytes,1,opt,name=game,proto3" json:"game,omitempty"`
+	SearchId      string                 `protobuf:"bytes,2,opt,name=search_id,json=searchId,proto3" json:"search_id,omitempty"`
+	ReadyCount    uint32                 `protobuf:"varint,3,opt,name=ready_count,json=readyCount,proto3" json:"ready_count,omitempty"`
+	Kind          SearchGameEventKind    `protobuf:"varint,4,opt,name=kind,proto3,enum=games.v1.SearchGameEventKind" json:"kind,omitempty"`
+	Color         GameColor              `protobuf:"varint,5,opt,name=color,proto3,enum=games.v1.GameColor" json:"color,omitempty"`
+	OpponentId    string                 `protobuf:"bytes,6,opt,name=opponent_id,json=opponentId,proto3" json:"opponent_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -166,13 +166,6 @@ func (*SearchGameEvent) Descriptor() ([]byte, []int) {
 	return file_games_games_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *SearchGameEvent) GetType() string {
-	if x != nil {
-		return x.Type
-	}
-	return ""
-}
-
 func (x *SearchGameEvent) GetGame() *Game {
 	if x != nil {
 		return x.Game
@@ -199,6 +192,20 @@ func (x *SearchGameEvent) GetKind() SearchGameEventKind {
 		return x.Kind
 	}
 	return SearchGameEventKind_SEARCH_GAME_EVENT_KIND_UNSPECIFIED
+}
+
+func (x *SearchGameEvent) GetColor() GameColor {
+	if x != nil {
+		return x.Color
+	}
+	return GameColor_GAME_COLOR_UNSPECIFIED
+}
+
+func (x *SearchGameEvent) GetOpponentId() string {
+	if x != nil {
+		return x.OpponentId
+	}
+	return ""
 }
 
 type TimeControl struct {
@@ -339,14 +346,16 @@ const file_games_games_proto_rawDesc = "" +
 	"\n" +
 	"\x11games/games.proto\x12\bgames.v1\x1a\x10games/game.proto\x1a\x1cgoogle/api/annotations.proto\"M\n" +
 	"\x11SearchGameRequest\x128\n" +
-	"\ftime_control\x18\x01 \x01(\v2\x15.games.v1.TimeControlR\vtimeControl\"\xba\x01\n" +
-	"\x0fSearchGameEvent\x12\x12\n" +
-	"\x04type\x18\x01 \x01(\tR\x04type\x12\"\n" +
-	"\x04game\x18\x02 \x01(\v2\x0e.games.v1.GameR\x04game\x12\x1b\n" +
-	"\tsearch_id\x18\x03 \x01(\tR\bsearchId\x12\x1f\n" +
-	"\vready_count\x18\x04 \x01(\rR\n" +
+	"\ftime_control\x18\x01 \x01(\v2\x15.games.v1.TimeControlR\vtimeControl\"\xf2\x01\n" +
+	"\x0fSearchGameEvent\x12\"\n" +
+	"\x04game\x18\x01 \x01(\v2\x0e.games.v1.GameR\x04game\x12\x1b\n" +
+	"\tsearch_id\x18\x02 \x01(\tR\bsearchId\x12\x1f\n" +
+	"\vready_count\x18\x03 \x01(\rR\n" +
 	"readyCount\x121\n" +
-	"\x04kind\x18\x05 \x01(\x0e2\x1d.games.v1.SearchGameEventKindR\x04kind\"T\n" +
+	"\x04kind\x18\x04 \x01(\x0e2\x1d.games.v1.SearchGameEventKindR\x04kind\x12)\n" +
+	"\x05color\x18\x05 \x01(\x0e2\x13.games.v1.GameColorR\x05color\x12\x1f\n" +
+	"\vopponent_id\x18\x06 \x01(\tR\n" +
+	"opponentId\"T\n" +
 	"\vTimeControl\x12\x18\n" +
 	"\aminutes\x18\x01 \x01(\rR\aminutes\x12+\n" +
 	"\x11increment_seconds\x18\x02 \x01(\rR\x10incrementSeconds\"3\n" +
@@ -390,28 +399,30 @@ var file_games_games_proto_goTypes = []any{
 	(*ConfirmSearchRequest)(nil),  // 4: games.v1.ConfirmSearchRequest
 	(*ConfirmSearchResponse)(nil), // 5: games.v1.ConfirmSearchResponse
 	(*Game)(nil),                  // 6: games.v1.Game
-	(*CreateGameRequest)(nil),     // 7: games.v1.CreateGameRequest
-	(*StreamSessionRequest)(nil),  // 8: games.v1.StreamSessionRequest
-	(*CreateGameResponse)(nil),    // 9: games.v1.CreateGameResponse
-	(*StreamSessionResponse)(nil), // 10: games.v1.StreamSessionResponse
+	(GameColor)(0),                // 7: games.v1.GameColor
+	(*CreateGameRequest)(nil),     // 8: games.v1.CreateGameRequest
+	(*StreamSessionRequest)(nil),  // 9: games.v1.StreamSessionRequest
+	(*CreateGameResponse)(nil),    // 10: games.v1.CreateGameResponse
+	(*StreamSessionResponse)(nil), // 11: games.v1.StreamSessionResponse
 }
 var file_games_games_proto_depIdxs = []int32{
 	3,  // 0: games.v1.SearchGameRequest.time_control:type_name -> games.v1.TimeControl
 	6,  // 1: games.v1.SearchGameEvent.game:type_name -> games.v1.Game
 	0,  // 2: games.v1.SearchGameEvent.kind:type_name -> games.v1.SearchGameEventKind
-	4,  // 3: games.v1.GamesService.ConfirmSearch:input_type -> games.v1.ConfirmSearchRequest
-	1,  // 4: games.v1.GamesService.SearchGame:input_type -> games.v1.SearchGameRequest
-	7,  // 5: games.v1.GamesService.CreateGame:input_type -> games.v1.CreateGameRequest
-	8,  // 6: games.v1.GamesService.StreamSession:input_type -> games.v1.StreamSessionRequest
-	5,  // 7: games.v1.GamesService.ConfirmSearch:output_type -> games.v1.ConfirmSearchResponse
-	2,  // 8: games.v1.GamesService.SearchGame:output_type -> games.v1.SearchGameEvent
-	9,  // 9: games.v1.GamesService.CreateGame:output_type -> games.v1.CreateGameResponse
-	10, // 10: games.v1.GamesService.StreamSession:output_type -> games.v1.StreamSessionResponse
-	7,  // [7:11] is the sub-list for method output_type
-	3,  // [3:7] is the sub-list for method input_type
-	3,  // [3:3] is the sub-list for extension type_name
-	3,  // [3:3] is the sub-list for extension extendee
-	0,  // [0:3] is the sub-list for field type_name
+	7,  // 3: games.v1.SearchGameEvent.color:type_name -> games.v1.GameColor
+	4,  // 4: games.v1.GamesService.ConfirmSearch:input_type -> games.v1.ConfirmSearchRequest
+	1,  // 5: games.v1.GamesService.SearchGame:input_type -> games.v1.SearchGameRequest
+	8,  // 6: games.v1.GamesService.CreateGame:input_type -> games.v1.CreateGameRequest
+	9,  // 7: games.v1.GamesService.StreamSession:input_type -> games.v1.StreamSessionRequest
+	5,  // 8: games.v1.GamesService.ConfirmSearch:output_type -> games.v1.ConfirmSearchResponse
+	2,  // 9: games.v1.GamesService.SearchGame:output_type -> games.v1.SearchGameEvent
+	10, // 10: games.v1.GamesService.CreateGame:output_type -> games.v1.CreateGameResponse
+	11, // 11: games.v1.GamesService.StreamSession:output_type -> games.v1.StreamSessionResponse
+	8,  // [8:12] is the sub-list for method output_type
+	4,  // [4:8] is the sub-list for method input_type
+	4,  // [4:4] is the sub-list for extension type_name
+	4,  // [4:4] is the sub-list for extension extendee
+	0,  // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_games_games_proto_init() }

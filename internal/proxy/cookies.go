@@ -3,6 +3,7 @@ package proxy
 import (
 	"context"
 	"fmt"
+	"log"
 	"net/http"
 	"time"
 
@@ -37,9 +38,12 @@ func forwardCookies(secure bool) func(context.Context, http.ResponseWriter, prot
 		if v := md.HeaderMD.Get(accessTokenMetaKey); len(v) > 0 {
 			ttl, err := accessTokenTTL(v[0])
 			if err != nil {
-				return err
+				log.Printf("proxy: skip access token cookie: %v", err)
+			} else if ttl <= 0 {
+				log.Printf("proxy: skip expired access token cookie")
+			} else {
+				setCookie(w, middleware.AccessCookieName, v[0], ttl, secure)
 			}
-			setCookie(w, middleware.AccessCookieName, v[0], ttl, secure)
 		}
 		if v := md.HeaderMD.Get(refreshTokenMetaKey); len(v) > 0 {
 			setCookie(w, middleware.RefreshCookieName, v[0], refreshTokenTTL, secure)

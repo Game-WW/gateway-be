@@ -2,11 +2,13 @@ syntax = "proto3";
 
 package games.v1;
 
+import "google/protobuf/timestamp.proto";
+
 option go_package = "github.com/Game-WW/gateway-be/gen/games;gamespb";
 
 message CreateGameRequest {
-  string first_user_id = 1; // ID создателя партии
-  string second_user_id = 2; // ID соперника
+  string first_user_id = 1;
+  string second_user_id = 2;
 }
 
 message CreateGameResponse {
@@ -52,6 +54,8 @@ message Game {
   optional string last_move_uci = 8; // Последний ход в формате UCI
   TerminationReason termination_reason = 9; // Причина завершения партии
   GameColor draw_offered_by = 10; // Цвет игрока, предложившего ничью
+  repeated string moves = 11; // История ходов завершённой партии в формате UCI
+  google.protobuf.Timestamp finished_at = 12; // Время завершения партии
 }
 
 message StreamSessionRequest {

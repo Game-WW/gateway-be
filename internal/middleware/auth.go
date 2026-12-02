@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"errors"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/golang-jwt/jwt/v5"
@@ -13,7 +14,7 @@ const (
 	UserIDHeader = "X-User-Id"
 
 	AccessCookieName = "access_token"
-	userIDClaim      = "user_id"
+	accessExpiryKey  = "access_token_expiry"
 )
 
 var (
@@ -21,12 +22,17 @@ var (
 	errUserIDMissing = errors.New("user_id claim missing")
 )
 
+type accessClaims struct {
+	jwt.RegisteredClaims
+	UserID string `json:"user_id"`
+}
+
 func Auth(jwtSecret string) fiber.Handler {
 	secret := []byte(jwtSecret)
 
 	return func(c *fiber.Ctx) error {
 		token := c.Cookies(AccessCookieName)
-		userID, err := parseUserID(token, secret)
+		userID, expiresAt, err := parseAccessToken(token, secret)
 		if err != nil {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 				"code":    int(codes.Unauthenticated),
@@ -36,34 +42,40 @@ func Auth(jwtSecret string) fiber.Handler {
 		}
 
 		c.Request().Header.Set(UserIDHeader, userID.String())
+		c.Locals(accessExpiryKey, expiresAt)
 		return c.Next()
 	}
 }
 
-func parseUserID(token string, secret []byte) (uuid.UUID, error) {
+func AccessExpiresAt(c *fiber.Ctx) time.Time {
+	expiresAt, _ := c.Locals(accessExpiryKey).(time.Time)
+	return expiresAt
+}
+
+func parseAccessToken(token string, secret []byte) (uuid.UUID, time.Time, error) {
 	if token == "" {
-		return uuid.Nil, errEmptyToken
+		return uuid.Nil, time.Time{}, errEmptyToken
 	}
 
-	parsed, err := jwt.Parse(token, func(*jwt.Token) (any, error) {
+	claims := &accessClaims{}
+	_, err := jwt.ParseWithClaims(token, claims, func(*jwt.Token) (any, error) {
 		return secret, nil
 	},
 		jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
 		jwt.WithExpirationRequired(),
 	)
 	if err != nil {
-		return uuid.Nil, err
+		return uuid.Nil, time.Time{}, err
 	}
 
-	userIDStr, ok := parsed.Claims.(jwt.MapClaims)[userIDClaim].(string)
-	if !ok {
-		return uuid.Nil, errUserIDMissing
+	if claims.UserID == "" {
+		return uuid.Nil, time.Time{}, errUserIDMissing
 	}
 
-	userID, err := uuid.Parse(userIDStr)
+	userID, err := uuid.Parse(claims.UserID)
 	if err != nil {
-		return uuid.Nil, err
+		return uuid.Nil, time.Time{}, err
 	}
 
-	return userID, nil
+	return userID, claims.ExpiresAt.Time, nil
 }

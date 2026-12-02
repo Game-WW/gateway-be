@@ -2,182 +2,134 @@ package socket
 
 import (
 	"context"
-	"io"
 	"strings"
 	"sync"
 	"time"
 
 	gamespb "github.com/Game-WW/gateway-be/gen/games"
 	"github.com/Game-WW/gateway-be/internal/middleware"
-
 	"github.com/gofiber/contrib/websocket"
 	"github.com/gofiber/fiber/v2"
-	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
-	"google.golang.org/grpc/status"
 )
 
-type command struct {
-	SearchID    string               `json:"search_id"`
-	Type        commandType          `json:"type"`
-	TimeControl *gamespb.TimeControl `json:"time_control"`
-}
-type event struct {
-	SearchID   string    `json:"search_id,omitempty"`
-	ReadyCount uint32    `json:"ready_count,omitempty"`
-	Type       eventType `json:"type"`
-	GameID     string    `json:"game_id,omitempty"`
-	Color      color     `json:"color,omitempty"`
-	Code       errorCode `json:"code,omitempty"`
-	OpponentID string    `json:"opponent_id,omitempty"`
-	Message    string    `json:"message,omitempty"`
+const (
+	socketRoute           = "/api/v1/ws"
+	socketUserIDKey       = "socket_user_id"
+	socketExpiresAtKey    = "socket_expires_at"
+	socketReservationKey  = "socket_reservation"
+	userIDMetadataKey     = "x-user-id"
+	handshakeTimeout      = 10 * time.Second
+	unknownCommandMessage = "unknown command"
+)
+
+type gameHandler struct {
+	allowStream    func() bool
+	conn           *connection
+	client         gamespb.GamesServiceClient
+	cancelSearchFn context.CancelFunc
+	searchDone     <-chan struct{}
+	searchMu       sync.Mutex
+	searchID       string
+	searchVersion  uint64
+	searchFinished bool
+	confirming     bool
+	cancelConfirm  context.CancelFunc
+	sessionMu      sync.Mutex
+	sessionVersion uint64
+	sessionClosed  bool
+	cancelSession  context.CancelFunc
+	session        gamespb.GamesService_StreamSessionClient
+	sessionGameID  string
+	sessionState   event
 }
 
-func Register(app *fiber.App, allowedOrigins string, client gamespb.GamesServiceClient, secret string) {
+func Register(ctx context.Context, app *fiber.App, allowedOrigins string, client gamespb.GamesServiceClient, secret string) {
 	origins := strings.Split(allowedOrigins, ",")
 	for i := range origins {
 		origins[i] = strings.TrimSpace(origins[i])
 	}
 	origins = append(origins, "")
-	app.Get("/api/v1/ws", middleware.Auth(secret), func(c *fiber.Ctx) error {
-		c.Locals("socket_user_id", c.Get(middleware.UserIDHeader))
-		return c.Next()
-	}, websocket.New(func(conn *websocket.Conn) {
-		defer conn.Close()
-		userID, _ := conn.Locals("socket_user_id").(string)
-		ctx, stop := context.WithCancel(context.Background())
-		defer stop()
-		var workers sync.WaitGroup
-		defer func() {
-			stop()
-			conn.Close()
-			workers.Wait()
-		}()
-		conn.SetReadLimit(4096)
-		conn.SetReadDeadline(time.Now().Add(70 * time.Second))
-		conn.SetPongHandler(func(string) error {
-			return conn.SetReadDeadline(time.Now().Add(70 * time.Second))
-		})
-		var writeMu sync.Mutex
-		send := func(e event) error {
-			writeMu.Lock()
-			defer writeMu.Unlock()
-			conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
-			err := conn.WriteJSON(e)
-			if err != nil {
-				stop()
-				conn.Close()
+
+	limits := &socketLimits{users: make(map[string]*socketUsage)}
+	upgrade := websocket.New(func(ws *websocket.Conn) {
+		userID, _ := ws.Locals(socketUserIDKey).(string)
+		expiresAt, _ := ws.Locals(socketExpiresAtKey).(time.Time)
+		reservation := ws.Locals(socketReservationKey).(*time.Timer)
+		if !reservation.Stop() {
+			ws.Close()
+			return
+		}
+		defer limits.release(userID)
+		ctx, cancel := context.WithDeadlineCause(ctx, expiresAt, errAccessTokenExpired)
+		defer cancel()
+		ctx = metadata.NewOutgoingContext(ctx, metadata.Pairs(userIDMetadataKey, userID))
+		conn := newConnection(ctx, ws)
+		defer conn.close()
+
+		handler := gameHandler{
+			conn:        conn,
+			client:      client,
+			allowStream: func() bool { return limits.allowStream(userID) },
+		}
+		handler.serve()
+	}, websocket.Config{Origins: origins, HandshakeTimeout: handshakeTimeout})
+
+	app.Get(socketRoute, middleware.Auth(secret), func(c *fiber.Ctx) error {
+		userID := c.Get(middleware.UserIDHeader)
+		expiresAt := middleware.AccessExpiresAt(c)
+		if userID == "" || expiresAt.IsZero() || !expiresAt.After(time.Now()) {
+			return fiber.ErrUnauthorized
+		}
+		userID = strings.Clone(userID)
+		if !limits.acquire(userID) {
+			return fiber.ErrTooManyRequests
+		}
+		c.Locals(socketUserIDKey, userID)
+		c.Locals(socketExpiresAtKey, expiresAt)
+		reservation := time.AfterFunc(handshakeTimeout, func() { limits.release(userID) })
+		c.Locals(socketReservationKey, reservation)
+		if err := upgrade(c); err != nil {
+			if reservation.Stop() {
+				limits.release(userID)
 			}
 			return err
 		}
-		workers.Add(1)
-		go func() {
-			defer workers.Done()
-			ticker := time.NewTicker(25 * time.Second)
-			defer ticker.Stop()
-			for {
-				select {
-				case <-ctx.Done():
-					return
-				case <-ticker.C:
-					if conn.WriteControl(websocket.PingMessage, nil, time.Now().Add(5*time.Second)) != nil {
-						conn.Close()
-						return
-					}
-				}
-			}
-		}()
-		var cancelSearch context.CancelFunc
-		defer func() {
-			if cancelSearch != nil {
-				cancelSearch()
-			}
-		}()
-		for {
-			var cmd command
-			if conn.ReadJSON(&cmd) != nil {
-				return
-			}
-			switch cmd.Type {
-			case commandTypeStartSearch:
-				if cancelSearch != nil {
-					send(event{Type: eventTypeError, Code: errorCodeSearchAlreadyActive, Message: "search already started"})
-					continue
-				}
-				if cmd.TimeControl == nil || cmd.TimeControl.GetMinutes() == 0 {
-					send(event{Type: eventTypeError, Code: errorCodeInvalidTimeControl, Message: "time_control.minutes must be greater than zero"})
-					continue
-				}
-				searchCtx, cancel := context.WithCancel(metadata.NewOutgoingContext(ctx, metadata.Pairs("x-user-id", userID)))
-				cancelSearch = cancel
-				workers.Add(1)
-				go func() {
-					defer workers.Done()
-					stream, err := client.SearchGame(searchCtx, &gamespb.SearchGameRequest{TimeControl: cmd.TimeControl})
-					if err != nil {
-						if searchCtx.Err() == nil {
-							send(errorEvent(err))
-						}
-						return
-					}
-					for {
-						reply, err := stream.Recv()
-						if err != nil {
-							if err != io.EOF && searchCtx.Err() == nil {
-								send(errorEvent(err))
-							}
-							return
-						}
-						e := event{Type: searchEventType(reply), SearchID: reply.GetSearchId(), ReadyCount: reply.GetReadyCount()}
-						if g := reply.GetGame(); g != nil {
-							e.GameID = g.GetId()
-							e.Color = colorWhite
-							e.OpponentID = g.GetBlackUserId()
-							if g.GetBlackUserId() == userID {
-								e.Color = colorBlack
-								e.OpponentID = g.GetWhiteUserId()
-							}
-						}
-						if send(e) != nil {
-							return
-						}
-					}
-				}()
-			case commandTypeConfirmMatch:
-				confirmCtx, cancel := context.WithTimeout(metadata.NewOutgoingContext(ctx, metadata.Pairs("x-user-id", userID)), 10*time.Second)
-				_, err := client.ConfirmSearch(confirmCtx, &gamespb.ConfirmSearchRequest{SearchId: cmd.SearchID})
-				cancel()
-				if err != nil {
-					send(errorEvent(err))
-				}
-			case commandTypeCancelSearch:
-				if cancelSearch != nil {
-					cancelSearch()
-				}
-				send(event{Type: eventTypeSearchCancelled})
-				return
-			default:
-				send(event{Type: eventTypeError, Code: errorCodeUnknownCommand, Message: "unknown command"})
-			}
-		}
-	}, websocket.Config{Origins: origins, HandshakeTimeout: 10 * time.Second}))
+		return nil
+	})
 }
 
-func errorEvent(err error) event {
-	code := errorCodeInternal
-	switch status.Code(err) {
-	case codes.InvalidArgument:
-		code = errorCodeInvalidTimeControl
-	case codes.AlreadyExists:
-		code = errorCodeSearchAlreadyActive
-	case codes.FailedPrecondition, codes.Aborted:
-		code = errorCodeConfirmationUnavailable
-	case codes.Unauthenticated:
-		code = errorCodeUnauthenticated
-	case codes.DeadlineExceeded:
-		code = errorCodeRequestTimedOut
-	case codes.Unavailable:
-		code = errorCodeServiceUnavailable
+func (s *gameHandler) serve() {
+	for {
+		cmd, err := s.conn.read()
+		if err != nil {
+			return
+		}
+
+		switch {
+		case cmd.Channel != channelGame:
+			s.send(event{Type: eventTypeError, Code: errorCodeUnknownCommand, Message: unknownCommandMessage})
+		case cmd.Type == commandTypeStartSearch:
+			s.startSearch(cmd.TimeControl)
+		case cmd.Type == commandTypeConfirmMatch:
+			s.confirmMatch(cmd.SearchID)
+		case cmd.Type == commandTypeCancelSearch:
+			s.cancelSearch()
+		case cmd.Type == commandTypeJoinSession:
+			s.joinSession(cmd.GameID)
+		case cmd.Type == commandTypeResign:
+			s.resign(cmd.GameID, cmd.CommandID)
+		case cmd.Type == commandTypeOfferDraw:
+			s.offerDraw(cmd.GameID, cmd.CommandID)
+		case cmd.Type == commandTypeRespondDraw:
+			s.respondDraw(cmd.GameID, cmd.CommandID, cmd.Accept)
+		default:
+			s.send(event{Type: eventTypeError, Code: errorCodeUnknownCommand, Message: unknownCommandMessage})
+		}
 	}
-	return event{Type: eventTypeError, Code: code, Message: status.Convert(err).Message()}
+}
+
+func (s *gameHandler) send(e event) error {
+	e.Channel = channelGame
+	return s.conn.send(e)
 }

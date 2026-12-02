@@ -30,11 +30,12 @@ enum SearchGameEventKind {
 }
 
 message SearchGameEvent {
- string type = 1;
- Game game = 2;
- string search_id = 3;
- uint32 ready_count = 4;
- SearchGameEventKind kind = 5;
+ Game game = 1;
+ string search_id = 2;
+ uint32 ready_count = 3;
+ SearchGameEventKind kind = 4;
+ GameColor color = 5;
+ string opponent_id = 6;
 }
 
 message TimeControl {
