@@ -180,6 +180,7 @@ const (
 	TerminationReason_TERMINATION_REASON_STALEMATE      TerminationReason = 2 // Пат
 	TerminationReason_TERMINATION_REASON_DRAW_BY_RULE   TerminationReason = 3 // Ничья по правилам
 	TerminationReason_TERMINATION_REASON_RESIGN         TerminationReason = 4 // Сдача игрока
+	TerminationReason_TERMINATION_REASON_TIME_FORFEIT   TerminationReason = 6 // Истечение времени игрока
 	TerminationReason_TERMINATION_REASON_DRAW_AGREEMENT TerminationReason = 5 // Ничья по соглашению
 )
 
@@ -191,6 +192,7 @@ var (
 		2: "TERMINATION_REASON_STALEMATE",
 		3: "TERMINATION_REASON_DRAW_BY_RULE",
 		4: "TERMINATION_REASON_RESIGN",
+		6: "TERMINATION_REASON_TIME_FORFEIT",
 		5: "TERMINATION_REASON_DRAW_AGREEMENT",
 	}
 	TerminationReason_value = map[string]int32{
@@ -199,6 +201,7 @@ var (
 		"TERMINATION_REASON_STALEMATE":      2,
 		"TERMINATION_REASON_DRAW_BY_RULE":   3,
 		"TERMINATION_REASON_RESIGN":         4,
+		"TERMINATION_REASON_TIME_FORFEIT":   6,
 		"TERMINATION_REASON_DRAW_AGREEMENT": 5,
 	}
 )
@@ -288,31 +291,32 @@ func (x CommandRejected_Reason) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use CommandRejected_Reason.Descriptor instead.
 func (CommandRejected_Reason) EnumDescriptor() ([]byte, []int) {
-	return file_games_game_proto_rawDescGZIP(), []int{10, 0}
+	return file_games_game_proto_rawDescGZIP(), []int{9, 0}
 }
 
-type CreateGameRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	FirstUserId   string                 `protobuf:"bytes,1,opt,name=first_user_id,json=firstUserId,proto3" json:"first_user_id,omitempty"`
-	SecondUserId  string                 `protobuf:"bytes,2,opt,name=second_user_id,json=secondUserId,proto3" json:"second_user_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+type GameClock struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	WhiteMs         int64                  `protobuf:"varint,1,opt,name=white_ms,json=whiteMs,proto3" json:"white_ms,omitempty"`                             // Остаток времени белых на начало текущего хода, в миллисекундах
+	BlackMs         int64                  `protobuf:"varint,2,opt,name=black_ms,json=blackMs,proto3" json:"black_ms,omitempty"`                             // Остаток времени чёрных на начало текущего хода, в миллисекундах
+	TurnStartedAtMs int64                  `protobuf:"varint,3,opt,name=turn_started_at_ms,json=turnStartedAtMs,proto3" json:"turn_started_at_ms,omitempty"` // Время начала текущего хода, Unix-время в миллисекундах
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
-func (x *CreateGameRequest) Reset() {
-	*x = CreateGameRequest{}
+func (x *GameClock) Reset() {
+	*x = GameClock{}
 	mi := &file_games_game_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *CreateGameRequest) String() string {
+func (x *GameClock) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*CreateGameRequest) ProtoMessage() {}
+func (*GameClock) ProtoMessage() {}
 
-func (x *CreateGameRequest) ProtoReflect() protoreflect.Message {
+func (x *GameClock) ProtoReflect() protoreflect.Message {
 	mi := &file_games_game_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -324,67 +328,30 @@ func (x *CreateGameRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use CreateGameRequest.ProtoReflect.Descriptor instead.
-func (*CreateGameRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use GameClock.ProtoReflect.Descriptor instead.
+func (*GameClock) Descriptor() ([]byte, []int) {
 	return file_games_game_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *CreateGameRequest) GetFirstUserId() string {
+func (x *GameClock) GetWhiteMs() int64 {
 	if x != nil {
-		return x.FirstUserId
+		return x.WhiteMs
 	}
-	return ""
+	return 0
 }
 
-func (x *CreateGameRequest) GetSecondUserId() string {
+func (x *GameClock) GetBlackMs() int64 {
 	if x != nil {
-		return x.SecondUserId
+		return x.BlackMs
 	}
-	return ""
+	return 0
 }
 
-type CreateGameResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Game          *Game                  `protobuf:"bytes,1,opt,name=game,proto3" json:"game,omitempty"` // Состояние партии
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CreateGameResponse) Reset() {
-	*x = CreateGameResponse{}
-	mi := &file_games_game_proto_msgTypes[1]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CreateGameResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CreateGameResponse) ProtoMessage() {}
-
-func (x *CreateGameResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_games_game_proto_msgTypes[1]
+func (x *GameClock) GetTurnStartedAtMs() int64 {
 	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
+		return x.TurnStartedAtMs
 	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CreateGameResponse.ProtoReflect.Descriptor instead.
-func (*CreateGameResponse) Descriptor() ([]byte, []int) {
-	return file_games_game_proto_rawDescGZIP(), []int{1}
-}
-
-func (x *CreateGameResponse) GetGame() *Game {
-	if x != nil {
-		return x.Game
-	}
-	return nil
+	return 0
 }
 
 type Game struct {
@@ -401,13 +368,14 @@ type Game struct {
 	DrawOfferedBy     GameColor              `protobuf:"varint,10,opt,name=draw_offered_by,json=drawOfferedBy,proto3,enum=games.v1.GameColor" json:"draw_offered_by,omitempty"`                  // Цвет игрока, предложившего ничью
 	Moves             []string               `protobuf:"bytes,11,rep,name=moves,proto3" json:"moves,omitempty"`                                                                                  // История ходов завершённой партии в формате UCI
 	FinishedAt        *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=finished_at,json=finishedAt,proto3" json:"finished_at,omitempty"`                                                      // Время завершения партии
+	Clock             *GameClock             `protobuf:"bytes,13,opt,name=clock,proto3" json:"clock,omitempty"`                                                                                  // Состояние часов партии с контролем времени
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
 
 func (x *Game) Reset() {
 	*x = Game{}
-	mi := &file_games_game_proto_msgTypes[2]
+	mi := &file_games_game_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -419,7 +387,7 @@ func (x *Game) String() string {
 func (*Game) ProtoMessage() {}
 
 func (x *Game) ProtoReflect() protoreflect.Message {
-	mi := &file_games_game_proto_msgTypes[2]
+	mi := &file_games_game_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -432,7 +400,7 @@ func (x *Game) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Game.ProtoReflect.Descriptor instead.
 func (*Game) Descriptor() ([]byte, []int) {
-	return file_games_game_proto_rawDescGZIP(), []int{2}
+	return file_games_game_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *Game) GetId() string {
@@ -519,6 +487,13 @@ func (x *Game) GetFinishedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *Game) GetClock() *GameClock {
+	if x != nil {
+		return x.Clock
+	}
+	return nil
+}
+
 type StreamSessionRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Command:
@@ -535,7 +510,7 @@ type StreamSessionRequest struct {
 
 func (x *StreamSessionRequest) Reset() {
 	*x = StreamSessionRequest{}
-	mi := &file_games_game_proto_msgTypes[3]
+	mi := &file_games_game_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -547,7 +522,7 @@ func (x *StreamSessionRequest) String() string {
 func (*StreamSessionRequest) ProtoMessage() {}
 
 func (x *StreamSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_games_game_proto_msgTypes[3]
+	mi := &file_games_game_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -560,7 +535,7 @@ func (x *StreamSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StreamSessionRequest.ProtoReflect.Descriptor instead.
 func (*StreamSessionRequest) Descriptor() ([]byte, []int) {
-	return file_games_game_proto_rawDescGZIP(), []int{3}
+	return file_games_game_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *StreamSessionRequest) GetCommand() isStreamSessionRequest_Command {
@@ -658,7 +633,7 @@ type JoinSession struct {
 
 func (x *JoinSession) Reset() {
 	*x = JoinSession{}
-	mi := &file_games_game_proto_msgTypes[4]
+	mi := &file_games_game_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -670,7 +645,7 @@ func (x *JoinSession) String() string {
 func (*JoinSession) ProtoMessage() {}
 
 func (x *JoinSession) ProtoReflect() protoreflect.Message {
-	mi := &file_games_game_proto_msgTypes[4]
+	mi := &file_games_game_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -683,7 +658,7 @@ func (x *JoinSession) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JoinSession.ProtoReflect.Descriptor instead.
 func (*JoinSession) Descriptor() ([]byte, []int) {
-	return file_games_game_proto_rawDescGZIP(), []int{4}
+	return file_games_game_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *JoinSession) GetGameId() string {
@@ -704,7 +679,7 @@ type PlayMove struct {
 
 func (x *PlayMove) Reset() {
 	*x = PlayMove{}
-	mi := &file_games_game_proto_msgTypes[5]
+	mi := &file_games_game_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -716,7 +691,7 @@ func (x *PlayMove) String() string {
 func (*PlayMove) ProtoMessage() {}
 
 func (x *PlayMove) ProtoReflect() protoreflect.Message {
-	mi := &file_games_game_proto_msgTypes[5]
+	mi := &file_games_game_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -729,7 +704,7 @@ func (x *PlayMove) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlayMove.ProtoReflect.Descriptor instead.
 func (*PlayMove) Descriptor() ([]byte, []int) {
-	return file_games_game_proto_rawDescGZIP(), []int{5}
+	return file_games_game_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *PlayMove) GetCommandId() string {
@@ -762,7 +737,7 @@ type Resign struct {
 
 func (x *Resign) Reset() {
 	*x = Resign{}
-	mi := &file_games_game_proto_msgTypes[6]
+	mi := &file_games_game_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -774,7 +749,7 @@ func (x *Resign) String() string {
 func (*Resign) ProtoMessage() {}
 
 func (x *Resign) ProtoReflect() protoreflect.Message {
-	mi := &file_games_game_proto_msgTypes[6]
+	mi := &file_games_game_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -787,7 +762,7 @@ func (x *Resign) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Resign.ProtoReflect.Descriptor instead.
 func (*Resign) Descriptor() ([]byte, []int) {
-	return file_games_game_proto_rawDescGZIP(), []int{6}
+	return file_games_game_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *Resign) GetCommandId() string {
@@ -806,7 +781,7 @@ type OfferDraw struct {
 
 func (x *OfferDraw) Reset() {
 	*x = OfferDraw{}
-	mi := &file_games_game_proto_msgTypes[7]
+	mi := &file_games_game_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -818,7 +793,7 @@ func (x *OfferDraw) String() string {
 func (*OfferDraw) ProtoMessage() {}
 
 func (x *OfferDraw) ProtoReflect() protoreflect.Message {
-	mi := &file_games_game_proto_msgTypes[7]
+	mi := &file_games_game_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -831,7 +806,7 @@ func (x *OfferDraw) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OfferDraw.ProtoReflect.Descriptor instead.
 func (*OfferDraw) Descriptor() ([]byte, []int) {
-	return file_games_game_proto_rawDescGZIP(), []int{7}
+	return file_games_game_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *OfferDraw) GetCommandId() string {
@@ -851,7 +826,7 @@ type RespondDraw struct {
 
 func (x *RespondDraw) Reset() {
 	*x = RespondDraw{}
-	mi := &file_games_game_proto_msgTypes[8]
+	mi := &file_games_game_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -863,7 +838,7 @@ func (x *RespondDraw) String() string {
 func (*RespondDraw) ProtoMessage() {}
 
 func (x *RespondDraw) ProtoReflect() protoreflect.Message {
-	mi := &file_games_game_proto_msgTypes[8]
+	mi := &file_games_game_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -876,7 +851,7 @@ func (x *RespondDraw) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RespondDraw.ProtoReflect.Descriptor instead.
 func (*RespondDraw) Descriptor() ([]byte, []int) {
-	return file_games_game_proto_rawDescGZIP(), []int{8}
+	return file_games_game_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *RespondDraw) GetCommandId() string {
@@ -907,7 +882,7 @@ type StreamSessionResponse struct {
 
 func (x *StreamSessionResponse) Reset() {
 	*x = StreamSessionResponse{}
-	mi := &file_games_game_proto_msgTypes[9]
+	mi := &file_games_game_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -919,7 +894,7 @@ func (x *StreamSessionResponse) String() string {
 func (*StreamSessionResponse) ProtoMessage() {}
 
 func (x *StreamSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_games_game_proto_msgTypes[9]
+	mi := &file_games_game_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -932,7 +907,7 @@ func (x *StreamSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StreamSessionResponse.ProtoReflect.Descriptor instead.
 func (*StreamSessionResponse) Descriptor() ([]byte, []int) {
-	return file_games_game_proto_rawDescGZIP(), []int{9}
+	return file_games_game_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *StreamSessionResponse) GetCommandId() string {
@@ -992,7 +967,7 @@ type CommandRejected struct {
 
 func (x *CommandRejected) Reset() {
 	*x = CommandRejected{}
-	mi := &file_games_game_proto_msgTypes[10]
+	mi := &file_games_game_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1004,7 +979,7 @@ func (x *CommandRejected) String() string {
 func (*CommandRejected) ProtoMessage() {}
 
 func (x *CommandRejected) ProtoReflect() protoreflect.Message {
-	mi := &file_games_game_proto_msgTypes[10]
+	mi := &file_games_game_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1017,7 +992,7 @@ func (x *CommandRejected) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommandRejected.ProtoReflect.Descriptor instead.
 func (*CommandRejected) Descriptor() ([]byte, []int) {
-	return file_games_game_proto_rawDescGZIP(), []int{10}
+	return file_games_game_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *CommandRejected) GetReason() CommandRejected_Reason {
@@ -1031,12 +1006,11 @@ var File_games_game_proto protoreflect.FileDescriptor
 
 const file_games_game_proto_rawDesc = "" +
 	"\n" +
-	"\x10games/game.proto\x12\bgames.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"]\n" +
-	"\x11CreateGameRequest\x12\"\n" +
-	"\rfirst_user_id\x18\x01 \x01(\tR\vfirstUserId\x12$\n" +
-	"\x0esecond_user_id\x18\x02 \x01(\tR\fsecondUserId\"8\n" +
-	"\x12CreateGameResponse\x12\"\n" +
-	"\x04game\x18\x01 \x01(\v2\x0e.games.v1.GameR\x04game\"\xf5\x03\n" +
+	"\x10games/game.proto\x12\bgames.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"n\n" +
+	"\tGameClock\x12\x19\n" +
+	"\bwhite_ms\x18\x01 \x01(\x03R\awhiteMs\x12\x19\n" +
+	"\bblack_ms\x18\x02 \x01(\x03R\ablackMs\x12+\n" +
+	"\x12turn_started_at_ms\x18\x03 \x01(\x03R\x0fturnStartedAtMs\"\xa0\x04\n" +
 	"\x04Game\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12,\n" +
 	"\x06status\x18\x02 \x01(\x0e2\x14.games.v1.GameStatusR\x06status\x12\x10\n" +
@@ -1051,7 +1025,8 @@ const file_games_game_proto_rawDesc = "" +
 	" \x01(\x0e2\x13.games.v1.GameColorR\rdrawOfferedBy\x12\x14\n" +
 	"\x05moves\x18\v \x03(\tR\x05moves\x12;\n" +
 	"\vfinished_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"finishedAtB\x10\n" +
+	"finishedAt\x12)\n" +
+	"\x05clock\x18\r \x01(\v2\x13.games.v1.GameClockR\x05clockB\x10\n" +
 	"\x0e_last_move_uci\"\x96\x02\n" +
 	"\x14StreamSessionRequest\x12+\n" +
 	"\x04join\x18\x01 \x01(\v2\x15.games.v1.JoinSessionH\x00R\x04join\x12(\n" +
@@ -1108,13 +1083,14 @@ const file_games_game_proto_rawDesc = "" +
 	"\x17GAME_RESULT_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15GAME_RESULT_WHITE_WON\x10\x01\x12\x19\n" +
 	"\x15GAME_RESULT_BLACK_WON\x10\x02\x12\x14\n" +
-	"\x10GAME_RESULT_DRAW\x10\x03*\xe6\x01\n" +
+	"\x10GAME_RESULT_DRAW\x10\x03*\x8b\x02\n" +
 	"\x11TerminationReason\x12\"\n" +
 	"\x1eTERMINATION_REASON_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cTERMINATION_REASON_CHECKMATE\x10\x01\x12 \n" +
 	"\x1cTERMINATION_REASON_STALEMATE\x10\x02\x12#\n" +
 	"\x1fTERMINATION_REASON_DRAW_BY_RULE\x10\x03\x12\x1d\n" +
-	"\x19TERMINATION_REASON_RESIGN\x10\x04\x12%\n" +
+	"\x19TERMINATION_REASON_RESIGN\x10\x04\x12#\n" +
+	"\x1fTERMINATION_REASON_TIME_FORFEIT\x10\x06\x12%\n" +
 	"!TERMINATION_REASON_DRAW_AGREEMENT\x10\x05B1Z/github.com/Game-WW/gateway-be/gen/games;gamespbb\x06proto3"
 
 var (
@@ -1130,40 +1106,39 @@ func file_games_game_proto_rawDescGZIP() []byte {
 }
 
 var file_games_game_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_games_game_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_games_game_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_games_game_proto_goTypes = []any{
 	(GameColor)(0),                // 0: games.v1.GameColor
 	(GameStatus)(0),               // 1: games.v1.GameStatus
 	(GameResult)(0),               // 2: games.v1.GameResult
 	(TerminationReason)(0),        // 3: games.v1.TerminationReason
 	(CommandRejected_Reason)(0),   // 4: games.v1.CommandRejected.Reason
-	(*CreateGameRequest)(nil),     // 5: games.v1.CreateGameRequest
-	(*CreateGameResponse)(nil),    // 6: games.v1.CreateGameResponse
-	(*Game)(nil),                  // 7: games.v1.Game
-	(*StreamSessionRequest)(nil),  // 8: games.v1.StreamSessionRequest
-	(*JoinSession)(nil),           // 9: games.v1.JoinSession
-	(*PlayMove)(nil),              // 10: games.v1.PlayMove
-	(*Resign)(nil),                // 11: games.v1.Resign
-	(*OfferDraw)(nil),             // 12: games.v1.OfferDraw
-	(*RespondDraw)(nil),           // 13: games.v1.RespondDraw
-	(*StreamSessionResponse)(nil), // 14: games.v1.StreamSessionResponse
-	(*CommandRejected)(nil),       // 15: games.v1.CommandRejected
-	(*timestamppb.Timestamp)(nil), // 16: google.protobuf.Timestamp
+	(*GameClock)(nil),             // 5: games.v1.GameClock
+	(*Game)(nil),                  // 6: games.v1.Game
+	(*StreamSessionRequest)(nil),  // 7: games.v1.StreamSessionRequest
+	(*JoinSession)(nil),           // 8: games.v1.JoinSession
+	(*PlayMove)(nil),              // 9: games.v1.PlayMove
+	(*Resign)(nil),                // 10: games.v1.Resign
+	(*OfferDraw)(nil),             // 11: games.v1.OfferDraw
+	(*RespondDraw)(nil),           // 12: games.v1.RespondDraw
+	(*StreamSessionResponse)(nil), // 13: games.v1.StreamSessionResponse
+	(*CommandRejected)(nil),       // 14: games.v1.CommandRejected
+	(*timestamppb.Timestamp)(nil), // 15: google.protobuf.Timestamp
 }
 var file_games_game_proto_depIdxs = []int32{
-	7,  // 0: games.v1.CreateGameResponse.game:type_name -> games.v1.Game
-	1,  // 1: games.v1.Game.status:type_name -> games.v1.GameStatus
-	2,  // 2: games.v1.Game.result:type_name -> games.v1.GameResult
-	3,  // 3: games.v1.Game.termination_reason:type_name -> games.v1.TerminationReason
-	0,  // 4: games.v1.Game.draw_offered_by:type_name -> games.v1.GameColor
-	16, // 5: games.v1.Game.finished_at:type_name -> google.protobuf.Timestamp
-	9,  // 6: games.v1.StreamSessionRequest.join:type_name -> games.v1.JoinSession
-	10, // 7: games.v1.StreamSessionRequest.move:type_name -> games.v1.PlayMove
-	11, // 8: games.v1.StreamSessionRequest.resign:type_name -> games.v1.Resign
-	12, // 9: games.v1.StreamSessionRequest.offer_draw:type_name -> games.v1.OfferDraw
-	13, // 10: games.v1.StreamSessionRequest.respond_draw:type_name -> games.v1.RespondDraw
-	7,  // 11: games.v1.StreamSessionResponse.game:type_name -> games.v1.Game
-	15, // 12: games.v1.StreamSessionResponse.command_rejected:type_name -> games.v1.CommandRejected
+	1,  // 0: games.v1.Game.status:type_name -> games.v1.GameStatus
+	2,  // 1: games.v1.Game.result:type_name -> games.v1.GameResult
+	3,  // 2: games.v1.Game.termination_reason:type_name -> games.v1.TerminationReason
+	0,  // 3: games.v1.Game.draw_offered_by:type_name -> games.v1.GameColor
+	15, // 4: games.v1.Game.finished_at:type_name -> google.protobuf.Timestamp
+	5,  // 5: games.v1.Game.clock:type_name -> games.v1.GameClock
+	8,  // 6: games.v1.StreamSessionRequest.join:type_name -> games.v1.JoinSession
+	9,  // 7: games.v1.StreamSessionRequest.move:type_name -> games.v1.PlayMove
+	10, // 8: games.v1.StreamSessionRequest.resign:type_name -> games.v1.Resign
+	11, // 9: games.v1.StreamSessionRequest.offer_draw:type_name -> games.v1.OfferDraw
+	12, // 10: games.v1.StreamSessionRequest.respond_draw:type_name -> games.v1.RespondDraw
+	6,  // 11: games.v1.StreamSessionResponse.game:type_name -> games.v1.Game
+	14, // 12: games.v1.StreamSessionResponse.command_rejected:type_name -> games.v1.CommandRejected
 	4,  // 13: games.v1.CommandRejected.reason:type_name -> games.v1.CommandRejected.Reason
 	14, // [14:14] is the sub-list for method output_type
 	14, // [14:14] is the sub-list for method input_type
@@ -1177,15 +1152,15 @@ func file_games_game_proto_init() {
 	if File_games_game_proto != nil {
 		return
 	}
-	file_games_game_proto_msgTypes[2].OneofWrappers = []any{}
-	file_games_game_proto_msgTypes[3].OneofWrappers = []any{
+	file_games_game_proto_msgTypes[1].OneofWrappers = []any{}
+	file_games_game_proto_msgTypes[2].OneofWrappers = []any{
 		(*StreamSessionRequest_Join)(nil),
 		(*StreamSessionRequest_Move)(nil),
 		(*StreamSessionRequest_Resign)(nil),
 		(*StreamSessionRequest_OfferDraw)(nil),
 		(*StreamSessionRequest_RespondDraw)(nil),
 	}
-	file_games_game_proto_msgTypes[9].OneofWrappers = []any{
+	file_games_game_proto_msgTypes[8].OneofWrappers = []any{
 		(*StreamSessionResponse_Game)(nil),
 		(*StreamSessionResponse_CommandRejected)(nil),
 	}
@@ -1195,7 +1170,7 @@ func file_games_game_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_games_game_proto_rawDesc), len(file_games_game_proto_rawDesc)),
 			NumEnums:      5,
-			NumMessages:   11,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

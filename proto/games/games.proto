@@ -3,16 +3,12 @@ syntax = "proto3";
 package games.v1;
 
 import "games/game.proto";
-import "google/api/annotations.proto";
 
 option go_package = "github.com/Game-WW/gateway-be/gen/games;gamespb";
 
 service GamesService {
   rpc ConfirmSearch(ConfirmSearchRequest) returns (ConfirmSearchResponse);
   rpc SearchGame(SearchGameRequest) returns (stream SearchGameEvent);
-  rpc CreateGame(CreateGameRequest) returns (CreateGameResponse) {
-    option (google.api.http) = { post: "/api/v1/games" body: "*" };
- }
   rpc StreamSession(stream StreamSessionRequest) returns (stream StreamSessionResponse);
 }
 

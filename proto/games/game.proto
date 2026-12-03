@@ -6,15 +6,6 @@ import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/Game-WW/gateway-be/gen/games;gamespb";
 
-message CreateGameRequest {
-  string first_user_id = 1;
-  string second_user_id = 2;
-}
-
-message CreateGameResponse {
-  Game game = 1; // Состояние партии
-}
-
 enum GameColor {
   GAME_COLOR_UNSPECIFIED = 0; // Цвет не указан
   GAME_COLOR_WHITE = 1; // Белые
@@ -40,7 +31,14 @@ enum TerminationReason {
   TERMINATION_REASON_STALEMATE = 2; // Пат
   TERMINATION_REASON_DRAW_BY_RULE = 3; // Ничья по правилам
   TERMINATION_REASON_RESIGN = 4; // Сдача игрока
+  TERMINATION_REASON_TIME_FORFEIT = 6; // Истечение времени игрока
   TERMINATION_REASON_DRAW_AGREEMENT = 5; // Ничья по соглашению
+}
+
+message GameClock {
+  int64 white_ms = 1; // Остаток времени белых на начало текущего хода, в миллисекундах
+  int64 black_ms = 2; // Остаток времени чёрных на начало текущего хода, в миллисекундах
+  int64 turn_started_at_ms = 3; // Время начала текущего хода, Unix-время в миллисекундах
 }
 
 message Game {
@@ -56,6 +54,7 @@ message Game {
   GameColor draw_offered_by = 10; // Цвет игрока, предложившего ничью
   repeated string moves = 11; // История ходов завершённой партии в формате UCI
   google.protobuf.Timestamp finished_at = 12; // Время завершения партии
+  GameClock clock = 13; // Состояние часов партии с контролем времени
 }
 
 message StreamSessionRequest {

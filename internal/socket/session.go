@@ -92,6 +92,9 @@ func (s *gameHandler) forwardSession(ctx context.Context, gameID string, stream 
 				FEN:           game.GetFen(),
 				DrawOfferedBy: gameColor(game.GetDrawOfferedBy()),
 			}
+			if clock := game.GetClock(); clock != nil {
+				update.Clock = &clockState{WhiteMS: clock.GetWhiteMs(), BlackMS: clock.GetBlackMs(), TurnStartedAtMS: clock.GetTurnStartedAtMs()}
+			}
 			finished := game.GetStatus() == gamespb.GameStatus_GAME_STATUS_FINISHED
 			if finished {
 				update.FinalGame = toFinalGame(game)

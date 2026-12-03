@@ -15,25 +15,33 @@ type command struct {
 	Type        commandType          `json:"type"`
 	TimeControl *gamespb.TimeControl `json:"time_control"`
 }
+type clockState struct {
+	WhiteMS         int64 `json:"white_ms"`
+	BlackMS         int64 `json:"black_ms"`
+	TurnStartedAtMS int64 `json:"turn_started_at_ms"`
+	ServerTimeMS    int64 `json:"server_time_ms"`
+}
+
 type event struct {
-	Moves         []string   `json:"moves,omitempty"`
-	Ply           *uint32    `json:"ply,omitempty"`
-	LastMoveUCI   string     `json:"last_move_uci,omitempty"`
-	CommandID     string     `json:"command_id,omitempty"`
-	Channel       string     `json:"channel"`
-	FinalGame     *finalGame `json:"final_game,omitempty"`
-	Status        string     `json:"status,omitempty"`
-	FEN           string     `json:"fen,omitempty"`
-	Result        string     `json:"result,omitempty"`
-	DrawOfferedBy color      `json:"draw_offered_by,omitempty"`
-	SearchID      string     `json:"search_id,omitempty"`
-	ReadyCount    uint32     `json:"ready_count,omitempty"`
-	Type          eventType  `json:"type"`
-	GameID        string     `json:"game_id,omitempty"`
-	Color         color      `json:"color,omitempty"`
-	Code          errorCode  `json:"code,omitempty"`
-	OpponentID    string     `json:"opponent_id,omitempty"`
-	Message       string     `json:"message,omitempty"`
+	Clock         *clockState `json:"clock,omitempty"`
+	Moves         []string    `json:"moves,omitempty"`
+	Ply           *uint32     `json:"ply,omitempty"`
+	LastMoveUCI   string      `json:"last_move_uci,omitempty"`
+	CommandID     string      `json:"command_id,omitempty"`
+	Channel       string      `json:"channel"`
+	FinalGame     *finalGame  `json:"final_game,omitempty"`
+	Status        string      `json:"status,omitempty"`
+	FEN           string      `json:"fen,omitempty"`
+	Result        string      `json:"result,omitempty"`
+	DrawOfferedBy color       `json:"draw_offered_by,omitempty"`
+	SearchID      string      `json:"search_id,omitempty"`
+	ReadyCount    uint32      `json:"ready_count,omitempty"`
+	Type          eventType   `json:"type"`
+	GameID        string      `json:"game_id,omitempty"`
+	Color         color       `json:"color,omitempty"`
+	Code          errorCode   `json:"code,omitempty"`
+	OpponentID    string      `json:"opponent_id,omitempty"`
+	Message       string      `json:"message,omitempty"`
 }
 
 type commandType string

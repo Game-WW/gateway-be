@@ -132,6 +132,11 @@ func (s *gameHandler) serve() {
 }
 
 func (s *gameHandler) send(e event) error {
+	if e.Clock != nil {
+		clock := *e.Clock
+		clock.ServerTimeMS = time.Now().UnixMilli()
+		e.Clock = &clock
+	}
 	e.Channel = channelGame
 	return s.conn.send(e)
 }
