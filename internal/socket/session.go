@@ -75,17 +75,21 @@ func (s *gameHandler) forwardSession(ctx context.Context, gameID string, stream 
 		}
 		if rejected := reply.GetCommandRejected(); rejected != nil {
 			log.Printf("game command rejected for %s: %s", gameID, rejected.GetReason())
-			if s.sendSessionEvent(version, event{Type: eventTypeSessionError, GameID: gameID, Message: commandRejectedMessage(rejected.GetReason())}, false) != nil {
+			if s.sendSessionEvent(version, event{Type: eventTypeSessionError, GameID: gameID, CommandID: reply.GetCommandId(), Message: commandRejectedMessage(rejected.GetReason())}, false) != nil {
 				return
 			}
 		}
 		if game := reply.GetGame(); game != nil {
+			ply := game.GetPly()
 			update := event{
-				Type:   eventTypeGameState,
-				GameID: game.GetId(),
-				Status: gameStatus(game.GetStatus()),
-				Result: gameResult(game.GetResult()),
-				FEN:    game.GetFen(),
+				Moves:         game.GetMoves(),
+				Ply:           &ply,
+				LastMoveUCI:   game.GetLastMoveUci(),
+				Type:          eventTypeGameState,
+				GameID:        game.GetId(),
+				Status:        gameStatus(game.GetStatus()),
+				Result:        gameResult(game.GetResult()),
+				FEN:           game.GetFen(),
 				DrawOfferedBy: gameColor(game.GetDrawOfferedBy()),
 			}
 			finished := game.GetStatus() == gamespb.GameStatus_GAME_STATUS_FINISHED
@@ -99,6 +103,12 @@ func (s *gameHandler) forwardSession(ctx context.Context, gameID string, stream 
 			log.Printf("unknown game session response for %s: %T", gameID, reply.GetEvent())
 		}
 	}
+}
+
+func (s *gameHandler) playMove(gameID, commandID, uci string, expectedPly uint32) {
+	s.sendSessionCommand(gameID, commandID, &gamespb.StreamSessionRequest{Command: &gamespb.StreamSessionRequest_Move{
+		Move: &gamespb.PlayMove{CommandId: commandID, Uci: uci, ExpectedPly: expectedPly},
+	}}, "could not send move")
 }
 
 func (s *gameHandler) resign(gameID, commandID string) {

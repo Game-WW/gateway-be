@@ -5,6 +5,8 @@ import gamespb "github.com/Game-WW/gateway-be/gen/games"
 const channelGame = "game"
 
 type command struct {
+	UCI         string               `json:"uci"`
+	ExpectedPly uint32               `json:"expected_ply"`
 	Channel     string               `json:"channel"`
 	GameID      string               `json:"game_id"`
 	CommandID   string               `json:"command_id"`
@@ -14,20 +16,24 @@ type command struct {
 	TimeControl *gamespb.TimeControl `json:"time_control"`
 }
 type event struct {
-	Channel    string     `json:"channel"`
-	FinalGame  *finalGame `json:"final_game,omitempty"`
-	Status     string     `json:"status,omitempty"`
-	FEN        string     `json:"fen,omitempty"`
-	Result     string     `json:"result,omitempty"`
-	DrawOfferedBy color   `json:"draw_offered_by,omitempty"`
-	SearchID   string     `json:"search_id,omitempty"`
-	ReadyCount uint32     `json:"ready_count,omitempty"`
-	Type       eventType  `json:"type"`
-	GameID     string     `json:"game_id,omitempty"`
-	Color      color      `json:"color,omitempty"`
-	Code       errorCode  `json:"code,omitempty"`
-	OpponentID string     `json:"opponent_id,omitempty"`
-	Message    string     `json:"message,omitempty"`
+	Moves         []string   `json:"moves,omitempty"`
+	Ply           *uint32    `json:"ply,omitempty"`
+	LastMoveUCI   string     `json:"last_move_uci,omitempty"`
+	CommandID     string     `json:"command_id,omitempty"`
+	Channel       string     `json:"channel"`
+	FinalGame     *finalGame `json:"final_game,omitempty"`
+	Status        string     `json:"status,omitempty"`
+	FEN           string     `json:"fen,omitempty"`
+	Result        string     `json:"result,omitempty"`
+	DrawOfferedBy color      `json:"draw_offered_by,omitempty"`
+	SearchID      string     `json:"search_id,omitempty"`
+	ReadyCount    uint32     `json:"ready_count,omitempty"`
+	Type          eventType  `json:"type"`
+	GameID        string     `json:"game_id,omitempty"`
+	Color         color      `json:"color,omitempty"`
+	Code          errorCode  `json:"code,omitempty"`
+	OpponentID    string     `json:"opponent_id,omitempty"`
+	Message       string     `json:"message,omitempty"`
 }
 
 type commandType string
@@ -37,6 +43,7 @@ const (
 	commandTypeCancelSearch commandType = "cancel_search"
 	commandTypeConfirmMatch commandType = "confirm_match"
 	commandTypeJoinSession  commandType = "join_session"
+	commandTypePlayMove     commandType = "play_move"
 	commandTypeResign       commandType = "resign"
 	commandTypeOfferDraw    commandType = "offer_draw"
 	commandTypeRespondDraw  commandType = "respond_draw"

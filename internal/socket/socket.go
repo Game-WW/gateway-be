@@ -117,6 +117,8 @@ func (s *gameHandler) serve() {
 			s.cancelSearch()
 		case cmd.Type == commandTypeJoinSession:
 			s.joinSession(cmd.GameID)
+		case cmd.Type == commandTypePlayMove:
+			s.playMove(cmd.GameID, cmd.CommandID, cmd.UCI, cmd.ExpectedPly)
 		case cmd.Type == commandTypeResign:
 			s.resign(cmd.GameID, cmd.CommandID)
 		case cmd.Type == commandTypeOfferDraw:
